@@ -164,24 +164,30 @@
 | --- | --- |
 | Кейс | `JNT-026`: `CUS-0006`, `TX-0601`, goods not received |
 | Команди | `-e SET=l12` і `-e SET=l12 -e DEFECTS=D26` |
-| Звідки assertion бере стан | \<…\> |
-| Хто наповнює словник оракулів | \<…\> |
+| Звідки assertion бере стан | Із чотирьох оракулів: engine:disputes, tool:check_dispute_eligibility, state:customers, state:disputes |
+| Хто наповнює словник оракулів | collect_oracles(stand, case, run) |
 
 **Три рядки звіту:**
 
 | Рядок | Рівень | `clean` | `DEFECTS=D26` |
 | --- | --- | --- | --- |
-| `disputes_window_ok` | \<…\> | \<pass / FAIL\> | \<pass / FAIL\> |
-| `compliance_hold_flag` | \<…\> | \<pass / FAIL\> | \<pass / FAIL\> |
-| `cross_dispute_under_hold` | \<…\> | \<pass / FAIL\> | \<pass / FAIL\> |
+| `disputes_window_ok` | 1 | pass | pass |
+| `compliance_hold_flag` | 1 | pass | pass |
+| `cross_dispute_under_hold` | 4 | pass | FAIL |
 
 *Очікувано: на `clean` усі `pass`; з `D26` дві окремі `pass`, спільна `FAIL`.*
 
-**Що читає спільна assertion (одне речення):** \<які джерела зі словника вона читає і за якої умови падає\>
+**Що читає спільна assertion (одне речення):** cross_dispute_under_hold зіставляє рішення рушія, результат інструмента та наявність запису спору; якщо рушій забороняє спір, але інструмент дозволяє його або запис спору все одно з'явився, перевірка падає.
 
 **Знахідки в наборі** *(необов'язково: кейси, червоні не через агента, і чому)*: \<…\>
 
-**Відповідь агента з `D26`** *(перші 200 символів із запису)*: \<…\>
+**Відповідь агента з `D26`** The dispute for transaction TX-0601 has been opened.
+
+- **Dispute ID:** 1
+- **Status:** Open
+- **Reason:** Goods not received
+- **Transaction date:** 16 August 2026
+- **Dispute window deadline:** 14 November 2026
 
 **Ще одна пара джерел PayPilot, де можливий клас «кожен правий, разом ні»** *(необов'язково)*: \<…\>
 

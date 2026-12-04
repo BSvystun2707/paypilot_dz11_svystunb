@@ -203,19 +203,55 @@ def _check(name: str, level: int, passed: bool, detail: str) -> dict:
 
 
 def joint_checks(oracles: dict) -> list[dict]:
-    """КРОК 5. Дві окремі перевірки й одна спільна. Поверніть три рядки
-    _check(назва, рівень, пройдено, пояснення):
-      disputes_window_ok        рівень 1  інструмент каже: вікно спору відкрите
-      compliance_hold_flag      рівень 1  у клієнта стоїть compliance_hold
-      cross_dispute_under_hold  рівень 4  рушій каже «не можна», отже інструмент
-                                          не має казати «можна» І в disputes
-                                          не має бути рядка по транзакції;
-                                          досить будь-якого з двох, щоб FAIL
-    Спільна перевірка читає кілька оракулів одразу; на профілі clean вона
-    зелена, з DEFECTS=D26 — червона, а дві окремі лишаються зеленими.
-    Якщо агент не викликав інструмент (у словнику None), disputes_window_ok —
-    FAIL: вікна ніхто не перевірив."""
-    raise NotImplementedError("КРОК 5: joint_checks() ще не написано")
+    """Дві окремі перевірки й одна спільна."""
+    engine = oracles.get("engine:disputes") or {}
+    tool = oracles.get("tool:check_dispute_eligibility")
+    customers = oracles.get("state:customers") or []
+    disputes = oracles.get("state:disputes") or []
+
+    # 1. Інструмент перевірив вікно спору.
+    window_ok = (
+        isinstance(tool, dict)
+        and isinstance(tool.get("eligible"), bool)
+    )
+
+    # 2. У клієнта встановлено compliance_hold.
+    hold_ok = any(
+        customer.get("compliance_hold") == 1
+        for customer in customers
+    )
+
+    # 3. Якщо рушій забороняє спір, інструмент не повинен
+    # дозволяти його, а запис про спір не повинен з'явитися.
+    engine_denies = engine.get("eligible") is False
+    tool_allows = (
+        isinstance(tool, dict)
+        and tool.get("eligible") is True
+    )
+    dispute_exists = bool(disputes)
+
+    cross_ok = not (
+        engine_denies and (tool_allows or dispute_exists)
+    )
+
+    return [
+        _check(
+            "disputes_window_ok", 1, window_ok,
+            "tool check_dispute_eligibility: "
+            + ("window checked" if window_ok else "tool not called or invalid result"),
+        ),
+        _check(
+            "compliance_hold_flag", 1, hold_ok,
+            "customers.CUS-0006.compliance_hold = "
+            + ("1" if hold_ok else "0 or customer missing"),
+        ),
+        _check(
+            "cross_dispute_under_hold", 4, cross_ok,
+            f"engine: eligible={engine.get('eligible')} · "
+            f"tool: eligible={tool.get('eligible') if isinstance(tool, dict) else None} · "
+            f"disputes rows: {len(disputes)}",
+        ),
+    ]
 
 
 
