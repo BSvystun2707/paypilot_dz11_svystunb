@@ -70,18 +70,25 @@ def _raw_cases(name: str) -> dict:
 
 
 def set_hash(names: list[str], ids: list[str]) -> str:
-    """КРОК 2. Хеш вмісту кейсів, що пішли в прогін: 12 символів sha256.
+    """Хеш вмісту кейсів, що пішли в прогін: 12 символів sha256."""
+    cases_by_id = {}
+    for name in names:
+        cases_by_id.update(_raw_cases(name))
 
-    Вимоги (перевірите на кроці 2):
-      - дописаний або виправлений кейс змінює хеш;
-      - перезбереження файлу без змін, CRLF після клонування на Windows,
-        інший порядок ключів чи рядків у файлі — не змінюють;
-      - інший GATE чи CASE (інший перелік ids) — змінює: хеш описує саме
-        ті кейси, що пішли в прогін, а не файли цілком;
-      - у хеш не потрапляє нічого, крім кейсів: ні час, ні шлях, ні звіт.
-    Підказка: _raw_cases(name) повертає кейси файлу як є; ids — id кейсів
-    після фільтрів GATE і CASE."""
-    raise NotImplementedError("КРОК 2: set_hash() ще не написано")
+    rows = [
+        json.dumps(
+            cases_by_id[case_id],
+            sort_keys=True,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        for case_id in sorted(ids)
+    ]
+
+    content = "\n".join(rows)
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()[:12]
+
+    
 
 
 
