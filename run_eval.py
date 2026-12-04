@@ -261,18 +261,15 @@ def _unit_ok(block: dict) -> bool:
 # ─────────────────────────── 4. result storage ────────────────────────────
 
 def prompt_version(stand) -> tuple[str, str]:
-    """КРОК 4. Повертає (версія для звіту, мітка стенду).
-
-    Мітку стенд віддає в GET /api/_test/prompt -> "version", але без дефектів
-    вона завжди base.v1: стенд читає файл base.v1.md, хоч би що в нього змонтували.
-    Яка версія діє насправді, видно в першому рядку "text":
-      "# PayPilot — system prompt (base.v4)".
-    Якщо список "overlays" не порожній, допишіть його через «+», як стенд.
-    Якщо в першому рядку немає «(base.vN)», поверніть "unknown", а не мітку:
-    мітка — саме те поле, що бреше. Дефект D26 живе в інструменті, а не в
-    промпті, тому з DEFECTS=D26 overlays порожній і версія лишається base.v1."""
+    """Версія — з першого рядка тексту промпту, а не з мітки стенду:
+    стенд завжди читає base_v1.мд і так її й підписує."""
     p = stand._call("GET", "/api/_test/prompt")
-    return p["version"], p["version"]       # КРОК 4: перша половина — неправда
+    first = p["text"].splitlines()[0] if p["text"] else ""
+    m = re.search(r"\((base\.v\d+[^)]*)\)", first)
+    version = m.group(1) if m else "unknown"
+    if p.get("overlays"):
+        version += "+" + "+".join(p["overlays"])
+    return version, p["version"] # КРОК 4: перша половина — неправда
 
 
 
