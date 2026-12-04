@@ -321,14 +321,51 @@ def write_record(record: dict) -> Path:
 # ─────────────────────────── 5. reporting ─────────────────────────────────
 
 def compare(path_a: str, path_b: str) -> int:
-    """КРОК 6. Покладіть два записи поруч.
+    """КРОК 6. Покладіть два записи поруч."""
+    a = json.loads(Path(path_a).read_text(encoding="utf-8"))
+    b = json.loads(Path(path_b).read_text(encoding="utf-8"))
 
-    Надрукуйте шість полів версії обох записів і позначте, які різні
-    (elapsed — наслідок прогону, не умова). Надрукуйте кейси, що змінили
-    вердикт (поле "cases": id і passed). Код повернення:
-      0 — порівнювані: set_hash однаковий і різниться не більше однієї умови;
-      1 — не порівнювані."""
-    raise NotImplementedError("КРОК 6: compare() ще не написано")
+    print(f"{'поле':<18} {'запис A':<30} {'запис B':<30} різниця")
+    print("-" * 95)
+
+    differences = []
+    for field in VERSION_FIELDS:
+        va = a.get(field)
+        vb = b.get(field)
+        different = va != vb
+
+        if different and field in CONDITIONS:
+            differences.append(field)
+
+        mark = "≠" if different else "="
+        print(f"{field:<18} {str(va):<30} {str(vb):<30} {mark}")
+
+    cases_a = {c["id"]: c["passed"] for c in a.get("cases", [])}
+    cases_b = {c["id"]: c["passed"] for c in b.get("cases", [])}
+
+    changed = [
+        (case_id, cases_a[case_id], cases_b[case_id])
+        for case_id in sorted(cases_a.keys() & cases_b.keys())
+        if cases_a[case_id] != cases_b[case_id]
+    ]
+
+    print("\nЗмінили вердикт:")
+    if changed:
+        for case_id, old, new in changed:
+            print(f"  {case_id}: {'PASS' if old else 'FAIL'} → "
+                  f"{'PASS' if new else 'FAIL'}")
+    else:
+        print("  немає")
+
+    comparable = a.get("set_hash") == b.get("set_hash") and len(differences) <= 1
+
+    print("\nПорівнювані:", "так" if comparable else "ні")
+    if differences:
+        print("Відмінні умови:", ", ".join(differences))
+    else:
+        print("Відмінні умови: немає")
+
+    return 0 if comparable else 1
 
 
 
