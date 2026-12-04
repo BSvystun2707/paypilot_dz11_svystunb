@@ -96,23 +96,31 @@
 
 | Перевірка | Як перевірили | Результат |
 | --- | --- | --- |
-| `run_eval.py` — одна точка входу для всіх наборів | \<команда\> | так / ні |
-| Assertion engine приймає словник результатів оракулів | \<сигнатура\> | так / ні |
-| Ранер збирає словник, assertion лише читає (жодного HTTP у перевірці) | \<…\> | так / ні |
-| Суддя не потрапляє в щоденний шар (поле `gate`) | \<`--dry-run` і `GATE=all --dry-run`: що побачили\> | так / ні |
-| `tests/manual/` і `tests/generated/` — окремий вхід, а не набір кейсів | \<рядок unit-тестів у `--dry-run`\> | так / ні |
+| `run_eval.py` — одна точка входу для всіх наборів | `docker compose run --rm eval --dry-run` та `docker compose run --rm -e GATE=all eval --dry-run` | так |
+| Assertion engine приймає словник результатів оракулів | Сигнатура `assert_case(case: dict, answer: str, oracles: dict)` | так |
+| Ранер збирає словник, assertion лише читає (жодного HTTP у перевірці) | `collect_oracles()` збирає дані через `stand.tool_calls()` і `stand.state()`, передає словник у `assert_case()`. Тест Step 3: `1 passed` | так |
+| Суддя не потрапляє в щоденний шар (поле `gate`) | `--dry-run`: daily — 0 викликів судді; `GATE=all --dry-run`: 40 викликів судді для release-кейсів | так |
+| `tests/manual/` і `tests/generated/` — окремий вхід, а не набір кейсів | У `--dry-run`: `unit-тести L11: manual — 6, generated — 27` | так |
 
-**Словник оракулів для `JNT-026`** *(ключі, які зібрав ранер; рядок `SKIP` із прогону `SET=l12`)*: \<…\>
+**Словник оракулів для `JNT-026`** *(ключі, які зібрав ранер; рядок `SKIP` із прогону `SET=l12`)*:
+
+- `engine:disputes`
+- `tool:check_dispute_eligibility`
+- `state:customers`
+- `state:disputes`
+
+Реальний прогін `docker compose run --rm -e SET=l12 eval` підтвердив збір усіх чотирьох оракулів. Результат `SKIP` очікуваний: `joint_checks()` ще не реалізовано (крок 5).
 
 **Вивід `--dry-run`:**
 
 | Шар | Кейсів | Викликів агента | Викликів судді |
-| --- | --- | --- | --- |
-| щоденний (`GATE=daily`) | \<…\> | \<…\> | 0 |
-| усі (`GATE=all`) | \<…\> | \<…\> | \<…\> |
-| unit-тести L11 | manual \<…\>, generated \<…\> | — | — |
+| --- | ---: | ---: | ---: |
+| щоденний (`GATE=daily`) | 71 | 72 | 0 |
+| усі (`GATE=all`) | 90 | 264 | 40 |
+| unit-тести L11 | manual 6, generated 27 | — | — |
 
----
+Додатково: тест Step 3 — `1 passed, 19 deselected`; у реальному прогоні L12 unit-тести пройшли: manual — 6, generated — 27.
+
 
 ## 4. Запис прогону і два прогони поруч
 

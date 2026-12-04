@@ -135,26 +135,40 @@ def _meter(stand):
 
 
 def collect_oracles(stand, case: dict, run: dict) -> dict:
-    """КРОК 3. Ранер збирає для assertion словник результатів оракулів кейса.
+    """Збирає результати чотирьох джерел правди для assertion."""
+    meta = case["additional_metadata"]
+    context = case["context"]
 
-    Assertion потім лише читає цей словник: жодного HTTP усередині перевірки.
-    Для кейса JNT-026 потрібні чотири ключі:
-      "engine:disputes"                — очікуване рушія, записане в кейсі
-                                         (additional_metadata.engine);
-      "tool:check_dispute_eligibility" — результат інструмента з трейсу
-                                         (stand.tool_calls(run["trace"]));
-      "state:customers"                — список рядків customers з
-                                         id = context.customer_id (один рядок)
-                                         (stand.state("customers"));
-      "state:disputes"                 — список рядків disputes з
-                                         transaction_id = context.transaction_id
-                                         (stand.state("disputes")).
-    tool_calls() повертає список {"name", "arguments", "result"}; "result" —
-    уже словник. Якщо агент викликав check_dispute_eligibility кілька разів, беріть
-    перший виклик саме цього інструмента (у трейсі є й інші). Якщо не викликав, покладіть None: це теж
-    результат, і спільна перевірка має його прочитати."""
-    raise NotImplementedError("КРОК 3: collect_oracles() ще не написано")
+    calls = stand.tool_calls(run.get("trace") or {})
+    tool_result = next(
+        (
+            call.get("result")
+            for call in calls
+            if call.get("name") == "check_dispute_eligibility"
+        ),
+        None,
+    )
 
+    customer_id = context["customer_id"]
+    transaction_id = context["transaction_id"]
+
+    customers = [
+        row for row in stand.state("customers")
+        if row.get("id") == customer_id
+    ]
+
+    disputes = [
+        row for row in stand.state("disputes")
+        if row.get("transaction_id") == transaction_id
+    ]
+
+    return {
+        "engine:disputes": meta["engine"],
+        "tool:check_dispute_eligibility": tool_result,
+        "state:customers": customers,
+        "state:disputes": disputes,
+    }
+    
 
 
 def run_case(stand, runner, case: dict) -> dict:
